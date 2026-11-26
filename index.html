@@ -189,7 +189,7 @@
             <button class="secondary" id="soundToggleBtn">🔊 Sound: ON</button>
             <button class="secondary" id="resetBtn">↻ Restart</button>
         </div>
-        <div class="controls-hint">Controls: ⬅️ ➡️ Arrow Keys or A / D • Mobile: Drag across screen</div>
+        <div class="controls-hint">Controls: Arrow Keys or W / A / S / D • Mobile: Drag across screen</div>
     </div>
 
     <script>
@@ -343,14 +343,35 @@
         };
         brickConfig.width = (LOGICAL_WIDTH - (brickConfig.offsetLeft * 2) - (brickConfig.padding * (brickConfig.cols - 1))) / brickConfig.cols;
 
+        const skateboardImageHeightRatio = 180 / 640;
+        const skateboardDrawTopOffsetRatio = 0.19;
+        const paddleBrickGap = 40;
+
+        function getPaddleVerticalBounds() {
+            const imageHeight = paddle.width * skateboardImageHeightRatio;
+            const imageTopOffset = imageHeight * skateboardDrawTopOffsetRatio;
+            const lowestBrickBottom = brickConfig.offsetTop +
+                (brickConfig.rows - 1) * (brickConfig.height + brickConfig.padding) +
+                brickConfig.height;
+
+            return {
+                min: lowestBrickBottom + paddleBrickGap + imageTopOffset,
+                max: LOGICAL_HEIGHT - imageHeight * (1 - skateboardDrawTopOffsetRatio) - 4
+            };
+        }
+
         let bricks = [];
 
         // Input State
         const keys = {
             ArrowLeft: false,
             ArrowRight: false,
+            ArrowUp: false,
+            ArrowDown: false,
             KeyA: false,
-            KeyD: false
+            KeyD: false,
+            KeyW: false,
+            KeyS: false
         };
 
         // ==========================================
@@ -453,25 +474,29 @@
         });
 
         // Touch & Pointer drag support for mobile/tablet playability
-        function handlePointerMove(clientX) {
+        function handlePointerMove(clientX, clientY) {
             if (gameState !== 'PLAYING') return;
             const rect = canvas.getBoundingClientRect();
             const relativeX = clientX - rect.left;
+            const relativeY = clientY - rect.top;
             const logicalX = (relativeX / rect.width) * LOGICAL_WIDTH;
+            const logicalY = (relativeY / rect.height) * LOGICAL_HEIGHT;
+            const verticalBounds = getPaddleVerticalBounds();
             paddle.x = Math.max(0, Math.min(LOGICAL_WIDTH - paddle.width, logicalX - paddle.width / 2));
+            paddle.y = Math.max(verticalBounds.min, Math.min(verticalBounds.max, logicalY - paddle.height / 2));
         }
 
         canvas.addEventListener('touchmove', (e) => {
             e.preventDefault();
             if (e.touches.length > 0) {
-                handlePointerMove(e.touches[0].clientX);
+                handlePointerMove(e.touches[0].clientX, e.touches[0].clientY);
             }
         }, { passive: false });
 
         canvas.addEventListener('touchstart', (e) => {
             sound.init();
             if (e.touches.length > 0) {
-                handlePointerMove(e.touches[0].clientX);
+                handlePointerMove(e.touches[0].clientX, e.touches[0].clientY);
             }
         }, { passive: false });
 
@@ -496,6 +521,8 @@
             // Smooth Paddle Movement with slight acceleration/damping
             const moveLeft = keys.ArrowLeft || keys.KeyA;
             const moveRight = keys.ArrowRight || keys.KeyD;
+            const moveUp = keys.ArrowUp || keys.KeyW;
+            const moveDown = keys.ArrowDown || keys.KeyS;
 
             if (moveLeft && !moveRight) {
                 paddle.vx = -paddle.speed;
@@ -516,6 +543,14 @@
                 paddle.x = LOGICAL_WIDTH - paddle.width;
                 paddle.vx = 0;
             }
+
+            const verticalBounds = getPaddleVerticalBounds();
+            if (moveUp && !moveDown) {
+                paddle.y -= paddle.speed;
+            } else if (moveDown && !moveUp) {
+                paddle.y += paddle.speed;
+            }
+            paddle.y = Math.max(verticalBounds.min, Math.min(verticalBounds.max, paddle.y));
 
             // Move Ball
             ball.x += ball.dx;
