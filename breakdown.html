@@ -1,0 +1,703 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Retro Breakout — Vibe Coded</title>
+    <style>
+        /* Reset and Base Styling */
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        body {
+            background-color: #0f172a; /* Slate 900 */
+            color: #f8fafc;
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            padding: 16px;
+            overflow: hidden;
+        }
+
+        /* Game Wrapper */
+        .game-container {
+            width: 100%;
+            max-width: 720px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        /* Top HUD Bar */
+        .hud {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: #1e293b;
+            padding: 12px 20px;
+            border-radius: 12px;
+            border: 1px solid #334155;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.3);
+            font-weight: 700;
+            letter-spacing: 0.05em;
+            font-size: 1rem;
+        }
+
+        .hud span {
+            color: #38bdf8;
+        }
+
+        /* Canvas Container */
+        .canvas-wrapper {
+            position: relative;
+            width: 100%;
+            aspect-ratio: 4 / 3;
+            background: #020617;
+            border-radius: 14px;
+            border: 2px solid #334155;
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.5);
+            overflow: hidden;
+        }
+
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            touch-action: none; /* Prevents scrolling on touch drag */
+        }
+
+        /* Overlay for Start / Game Over / Win */
+        .overlay {
+            position: absolute;
+            inset: 0;
+            background: rgba(2, 6, 23, 0.82);
+            backdrop-filter: blur(4px);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            padding: 24px;
+            transition: opacity 0.2s ease;
+        }
+
+        .overlay.hidden {
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        .overlay h1 {
+            font-size: clamp(1.8rem, 5vw, 2.8rem);
+            font-weight: 800;
+            letter-spacing: 0.1em;
+            margin-bottom: 8px;
+            background: linear-gradient(90deg, #38bdf8, #818cf8, #f472b6);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .overlay p {
+            color: #94a3b8;
+            font-size: 1rem;
+            margin-bottom: 24px;
+            max-width: 400px;
+            line-height: 1.5;
+        }
+
+        /* Styled Game Buttons */
+        .btn-row {
+            display: flex;
+            justify-content: center;
+            gap: 12px;
+            margin-top: 4px;
+        }
+
+        button {
+            background: linear-gradient(135deg, #3b82f6, #2563eb);
+            color: white;
+            border: none;
+            padding: 12px 28px;
+            font-size: 1rem;
+            font-weight: 700;
+            border-radius: 10px;
+            cursor: pointer;
+            box-shadow: 0 4px 14px rgba(37, 99, 235, 0.4);
+            transition: transform 0.12s ease, box-shadow 0.12s ease, background 0.2s;
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(37, 99, 235, 0.6);
+        }
+
+        button:active {
+            transform: translateY(1px);
+        }
+
+        button.secondary {
+            background: #1e293b;
+            border: 1px solid #475569;
+            box-shadow: none;
+            padding: 10px 18px;
+            font-size: 0.9rem;
+        }
+
+        button.secondary:hover {
+            background: #334155;
+        }
+
+        .controls-hint {
+            text-align: center;
+            font-size: 0.85rem;
+            color: #64748b;
+            margin-top: 4px;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="game-container">
+        <!-- Heads-Up Display -->
+        <div class="hud">
+            <div>SCORE: <span id="scoreDisplay">0</span></div>
+            <div>LEVEL: <span id="levelDisplay">1</span></div>
+            <div>LIVES: <span id="livesDisplay">3</span></div>
+        </div>
+
+        <!-- Responsive Game Canvas -->
+        <div class="canvas-wrapper" id="canvasWrapper">
+            <canvas id="gameCanvas"></canvas>
+
+            <!-- Start / Game Over Overlay -->
+            <div class="overlay" id="overlay">
+                <h1 id="overlayTitle">BREAKOUT</h1>
+                <p id="overlaySubtitle">Use Left / Right Arrow keys (or touch & drag) to bounce the ball and clear all bricks.</p>
+                <button id="startBtn">START GAME</button>
+            </div>
+        </div>
+
+        <!-- External Controls Row -->
+        <div class="btn-row">
+            <button class="secondary" id="soundToggleBtn">🔊 Sound: ON</button>
+            <button class="secondary" id="resetBtn">↻ Restart</button>
+        </div>
+        <div class="controls-hint">Controls: ⬅️ ➡️ Arrow Keys or A / D • Mobile: Drag across screen</div>
+    </div>
+
+    <script>
+        /**
+         * RETRO BREAKOUT — Single-File HTML5 Canvas + Web Audio API
+         * Architecture:
+         * 1. SoundEngine: Synthesizes retro bleeps/boops with zero external audio files.
+         * 2. Responsive Canvas: Scales cleanly to container while keeping logical coordinates consistent.
+         * 3. Game Loop: Fixed-step feel using requestAnimationFrame and delta-time normalization.
+         */
+
+        // ==========================================
+        // 1. WEB AUDIO API SOUND SYNTHESIZER
+        // ==========================================
+        class SoundEngine {
+            constructor() {
+                this.ctx = null;
+                this.enabled = true;
+            }
+
+            // Initialize AudioContext on first user interaction (browser policy requirement)
+            init() {
+                if (!this.ctx) {
+                    const AudioContext = window.AudioContext || window.webkitAudioContext;
+                    this.ctx = new AudioContext();
+                }
+                if (this.ctx.state === 'suspended') {
+                    this.ctx.resume();
+                }
+            }
+
+            playTone(freq, type, duration, volume = 0.15, slideFreq = null) {
+                if (!this.enabled || !this.ctx) return;
+                try {
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+
+                    osc.type = type;
+                    osc.frequency.setValueAtTime(freq, this.ctx.currentTime);
+                    if (slideFreq) {
+                        osc.frequency.exponentialRampToValueAtTime(slideFreq, this.ctx.currentTime + duration);
+                    }
+
+                    gain.gain.setValueAtTime(volume, this.ctx.currentTime);
+                    gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + duration);
+
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+
+                    osc.start();
+                    osc.stop(this.ctx.currentTime + duration);
+                } catch (e) {
+                    // Fail silently if audio is blocked
+                }
+            }
+
+            paddleHit() {
+                this.playTone(440, 'triangle', 0.09, 0.2, 580);
+            }
+
+            wallHit() {
+                this.playTone(260, 'sine', 0.07, 0.15);
+            }
+
+            brickHit(rowIndex) {
+                // Higher pitch for higher rows of bricks
+                const baseFreq = 350 + (5 - rowIndex) * 75;
+                this.playTone(baseFreq, 'square', 0.1, 0.12, baseFreq * 1.25);
+            }
+
+            loseLife() {
+                this.playTone(220, 'sawtooth', 0.35, 0.2, 75);
+            }
+
+            winLevel() {
+                if (!this.enabled || !this.ctx) return;
+                const notes = [523.25, 659.25, 783.99, 1046.50]; // C5, E5, G5, C6
+                notes.forEach((freq, idx) => {
+                    setTimeout(() => this.playTone(freq, 'triangle', 0.15, 0.18), idx * 90);
+                });
+            }
+        }
+
+        const sound = new SoundEngine();
+
+        // ==========================================
+        // 2. CANVAS & GAME CONFIGURATION
+        // ==========================================
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const wrapper = document.getElementById('canvasWrapper');
+
+        // Logical resolution (all physics calculated in 800x600 space for consistency)
+        const LOGICAL_WIDTH = 800;
+        const LOGICAL_HEIGHT = 600;
+
+        // UI Elements
+        const scoreDisplay = document.getElementById('scoreDisplay');
+        const levelDisplay = document.getElementById('levelDisplay');
+        const livesDisplay = document.getElementById('livesDisplay');
+        const overlay = document.getElementById('overlay');
+        const overlayTitle = document.getElementById('overlayTitle');
+        const overlaySubtitle = document.getElementById('overlaySubtitle');
+        const startBtn = document.getElementById('startBtn');
+        const soundToggleBtn = document.getElementById('soundToggleBtn');
+        const resetBtn = document.getElementById('resetBtn');
+
+        // Game State
+        let gameState = 'START'; // 'START', 'PLAYING', 'GAMEOVER', 'VICTORY'
+        let score = 0;
+        let lives = 3;
+        let level = 1;
+        let animationId = null;
+
+        // Paddle Properties
+        const paddle = {
+            width: 120,
+            height: 16,
+            x: (LOGICAL_WIDTH - 120) / 2,
+            y: LOGICAL_HEIGHT - 36,
+            speed: 8.5,
+            vx: 0,
+            color: '#38bdf8'
+        };
+
+        // Ball Properties
+        const ball = {
+            radius: 9,
+            x: LOGICAL_WIDTH / 2,
+            y: LOGICAL_HEIGHT - 55,
+            speed: 5.5,
+            dx: 4,
+            dy: -4,
+            color: '#f8fafc'
+        };
+
+        // Brick Grid Configuration
+        const brickConfig = {
+            rows: 5,
+            cols: 9,
+            padding: 10,
+            offsetTop: 55,
+            offsetLeft: 35,
+            height: 24,
+            colors: ['#f43f5e', '#f97316', '#eab308', '#22c55e', '#3b82f6']
+        };
+        brickConfig.width = (LOGICAL_WIDTH - (brickConfig.offsetLeft * 2) - (brickConfig.padding * (brickConfig.cols - 1))) / brickConfig.cols;
+
+        let bricks = [];
+
+        // Input State
+        const keys = {
+            ArrowLeft: false,
+            ArrowRight: false,
+            KeyA: false,
+            KeyD: false
+        };
+
+        // ==========================================
+        // 3. RESIZE & SCALING HANDLER
+        // ==========================================
+        function resizeCanvas() {
+            const rect = wrapper.getBoundingClientRect();
+            const dpr = window.devicePixelRatio || 1;
+            canvas.width = rect.width * dpr;
+            canvas.height = rect.height * dpr;
+            // Scale context so we can draw using 800x600 logical coordinates
+            ctx.setTransform(
+                (rect.width * dpr) / LOGICAL_WIDTH, 0,
+                0, (rect.height * dpr) / LOGICAL_HEIGHT,
+                0, 0
+            );
+            if (gameState !== 'PLAYING') {
+                draw();
+            }
+        }
+        window.addEventListener('resize', resizeCanvas);
+
+        // ==========================================
+        // 4. GAME INITIALIZATION & LEVEL SETUP
+        // ==========================================
+        function createBricks() {
+            bricks = [];
+            for (let r = 0; r < brickConfig.rows; r++) {
+                bricks[r] = [];
+                for (let c = 0; c < brickConfig.cols; c++) {
+                    const brickX = brickConfig.offsetLeft + c * (brickConfig.width + brickConfig.padding);
+                    const brickY = brickConfig.offsetTop + r * (brickConfig.height + brickConfig.padding);
+                    bricks[r][c] = {
+                        x: brickX,
+                        y: brickY,
+                        status: 1,
+                        color: brickConfig.colors[r % brickConfig.colors.length],
+                        points: (brickConfig.rows - r) * 10
+                    };
+                }
+            }
+        }
+
+        function resetBallAndPaddle() {
+            paddle.width = Math.max(85, 120 - (level - 1) * 8);
+            paddle.x = (LOGICAL_WIDTH - paddle.width) / 2;
+            paddle.vx = 0;
+
+            ball.x = LOGICAL_WIDTH / 2;
+            ball.y = paddle.y - ball.radius - 2;
+
+            // Randomize slight launch angle upward
+            const currentSpeed = 5.5 + (level - 1) * 0.6;
+            ball.speed = currentSpeed;
+            const angle = (Math.random() * 0.5 - 0.25); // -0.25 to +0.25 radians from vertical
+            ball.dx = currentSpeed * Math.sin(angle);
+            ball.dy = -currentSpeed * Math.cos(angle);
+        }
+
+        function updateHUD() {
+            scoreDisplay.textContent = score;
+            levelDisplay.textContent = level;
+            livesDisplay.textContent = lives;
+        }
+
+        function startNewGame() {
+            sound.init();
+            score = 0;
+            lives = 3;
+            level = 1;
+            updateHUD();
+            createBricks();
+            resetBallAndPaddle();
+            gameState = 'PLAYING';
+            overlay.classList.add('hidden');
+        }
+
+        function showOverlay(title, subtitle, buttonText) {
+            overlayTitle.textContent = title;
+            overlaySubtitle.textContent = subtitle;
+            startBtn.textContent = buttonText;
+            overlay.classList.remove('hidden');
+        }
+
+        // ==========================================
+        // 5. INPUT LISTENERS (KEYBOARD + TOUCH)
+        // ==========================================
+        window.addEventListener('keydown', (e) => {
+            if (e.code in keys) {
+                keys[e.code] = true;
+                e.preventDefault();
+            }
+        });
+
+        window.addEventListener('keyup', (e) => {
+            if (e.code in keys) {
+                keys[e.code] = false;
+                e.preventDefault();
+            }
+        });
+
+        // Touch & Pointer drag support for mobile/tablet playability
+        function handlePointerMove(clientX) {
+            if (gameState !== 'PLAYING') return;
+            const rect = canvas.getBoundingClientRect();
+            const relativeX = clientX - rect.left;
+            const logicalX = (relativeX / rect.width) * LOGICAL_WIDTH;
+            paddle.x = Math.max(0, Math.min(LOGICAL_WIDTH - paddle.width, logicalX - paddle.width / 2));
+        }
+
+        canvas.addEventListener('touchmove', (e) => {
+            e.preventDefault();
+            if (e.touches.length > 0) {
+                handlePointerMove(e.touches[0].clientX);
+            }
+        }, { passive: false });
+
+        canvas.addEventListener('touchstart', (e) => {
+            sound.init();
+            if (e.touches.length > 0) {
+                handlePointerMove(e.touches[0].clientX);
+            }
+        }, { passive: false });
+
+        startBtn.addEventListener('click', startNewGame);
+
+        resetBtn.addEventListener('click', () => {
+            startNewGame();
+        });
+
+        soundToggleBtn.addEventListener('click', () => {
+            sound.init();
+            sound.enabled = !sound.enabled;
+            soundToggleBtn.textContent = sound.enabled ? '🔊 Sound: ON' : '🔇 Sound: OFF';
+        });
+
+        // ==========================================
+        // 6. PHYSICS & COLLISION DETECTION
+        // ==========================================
+        function update() {
+            if (gameState !== 'PLAYING') return;
+
+            // Smooth Paddle Movement with slight acceleration/damping
+            const moveLeft = keys.ArrowLeft || keys.KeyA;
+            const moveRight = keys.ArrowRight || keys.KeyD;
+
+            if (moveLeft && !moveRight) {
+                paddle.vx = -paddle.speed;
+            } else if (moveRight && !moveLeft) {
+                paddle.vx = paddle.speed;
+            } else {
+                paddle.vx *= 0.72; // Smooth deceleration friction
+                if (Math.abs(paddle.vx) < 0.2) paddle.vx = 0;
+            }
+
+            paddle.x += paddle.vx;
+
+            // Clamp paddle to screen walls
+            if (paddle.x < 0) {
+                paddle.x = 0;
+                paddle.vx = 0;
+            } else if (paddle.x + paddle.width > LOGICAL_WIDTH) {
+                paddle.x = LOGICAL_WIDTH - paddle.width;
+                paddle.vx = 0;
+            }
+
+            // Move Ball
+            ball.x += ball.dx;
+            ball.y += ball.dy;
+
+            // Left & Right Wall Collisions
+            if (ball.x - ball.radius <= 0) {
+                ball.x = ball.radius;
+                ball.dx = Math.abs(ball.dx);
+                sound.wallHit();
+            } else if (ball.x + ball.radius >= LOGICAL_WIDTH) {
+                ball.x = LOGICAL_WIDTH - ball.radius;
+                ball.dx = -Math.abs(ball.dx);
+                sound.wallHit();
+            }
+
+            // Top Wall Collision
+            if (ball.y - ball.radius <= 0) {
+                ball.y = ball.radius;
+                ball.dy = Math.abs(ball.dy);
+                sound.wallHit();
+            }
+
+            // Paddle Collision (Dynamic bounce angle based on hit location)
+            if (
+                ball.dy > 0 &&
+                ball.y + ball.radius >= paddle.y &&
+                ball.y - ball.radius <= paddle.y + paddle.height &&
+                ball.x >= paddle.x - ball.radius &&
+                ball.x <= paddle.x + paddle.width + ball.radius
+            ) {
+                // Calculate hit position from -1 (left edge) to +1 (right edge)
+                const hitPoint = (ball.x - (paddle.x + paddle.width / 2)) / (paddle.width / 2);
+                const clampedHit = Math.max(-0.9, Math.min(0.9, hitPoint));
+                const maxBounceAngle = Math.PI / 3; // 60 degrees max deflection
+                const bounceAngle = clampedHit * maxBounceAngle;
+
+                ball.dx = ball.speed * Math.sin(bounceAngle);
+                ball.dy = -ball.speed * Math.cos(bounceAngle);
+                ball.y = paddle.y - ball.radius; // Prevent ball sticking inside paddle
+                sound.paddleHit();
+            }
+
+            // Bottom Boundary (Lose Life)
+            if (ball.y - ball.radius > LOGICAL_HEIGHT) {
+                lives--;
+                updateHUD();
+                sound.loseLife();
+
+                if (lives <= 0) {
+                    gameState = 'GAMEOVER';
+                    showOverlay('GAME OVER', `Final Score: ${score} • Reached Level ${level}`, 'PLAY AGAIN');
+                } else {
+                    resetBallAndPaddle();
+                }
+                return;
+            }
+
+            // Brick Collisions (Circle-to-AABB check)
+            let remainingBricks = 0;
+            for (let r = 0; r < brickConfig.rows; r++) {
+                for (let c = 0; c < brickConfig.cols; c++) {
+                    const b = bricks[r][c];
+                    if (b.status === 1) {
+                        remainingBricks++;
+
+                        // Find closest point on rectangle to ball center
+                        const closestX = Math.max(b.x, Math.min(ball.x, b.x + brickConfig.width));
+                        const closestY = Math.max(b.y, Math.min(ball.y, b.y + brickConfig.height));
+
+                        const distX = ball.x - closestX;
+                        const distY = ball.y - closestY;
+                        const distanceSq = (distX * distX) + (distY * distY);
+
+                        if (distanceSq <= ball.radius * ball.radius) {
+                            b.status = 0;
+                            remainingBricks--;
+                            score += b.points;
+                            updateHUD();
+                            sound.brickHit(r);
+
+                            // Determine bounce axis based on overlap depth
+                            const overlapLeft = (ball.x + ball.radius) - b.x;
+                            const overlapRight = (b.x + brickConfig.width) - (ball.x - ball.radius);
+                            const overlapTop = (ball.y + ball.radius) - b.y;
+                            const overlapBottom = (b.y + brickConfig.height) - (ball.y - ball.radius);
+
+                            const minOverlapX = Math.min(overlapLeft, overlapRight);
+                            const minOverlapY = Math.min(overlapTop, overlapBottom);
+
+                            if (minOverlapX < minOverlapY) {
+                                ball.dx = -ball.dx;
+                            } else {
+                                ball.dy = -ball.dy;
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Level Cleared Check
+            if (remainingBricks === 0) {
+                level++;
+                updateHUD();
+                sound.winLevel();
+                createBricks();
+                resetBallAndPaddle();
+            }
+        }
+
+        // ==========================================
+        // 7. RENDERING (GEOMETRIC SHAPES)
+        // ==========================================
+        function drawRoundedRect(x, y, width, height, radius, fillColor) {
+            ctx.beginPath();
+            ctx.roundRect(x, y, width, height, radius);
+            ctx.fillStyle = fillColor;
+            ctx.fill();
+            ctx.closePath();
+        }
+
+        function draw() {
+            // Clear Background
+            ctx.fillStyle = '#020617';
+            ctx.fillRect(0, 0, LOGICAL_WIDTH, LOGICAL_HEIGHT);
+
+            // Subtle Background Grid Lines for Retro Aesthetic
+            ctx.strokeStyle = 'rgba(30, 41, 59, 0.45)';
+            ctx.lineWidth = 1;
+            for (let x = 0; x <= LOGICAL_WIDTH; x += 40) {
+                ctx.beginPath();
+                ctx.moveTo(x, 0);
+                ctx.lineTo(x, LOGICAL_HEIGHT);
+                ctx.stroke();
+            }
+            for (let y = 0; y <= LOGICAL_HEIGHT; y += 40) {
+                ctx.beginPath();
+                ctx.moveTo(0, y);
+                ctx.lineTo(LOGICAL_WIDTH, y);
+                ctx.stroke();
+            }
+
+            // Draw Bricks
+            for (let r = 0; r < brickConfig.rows; r++) {
+                for (let c = 0; c < brickConfig.cols; c++) {
+                    const b = bricks[r][c];
+                    if (b && b.status === 1) {
+                        drawRoundedRect(b.x, b.y, brickConfig.width, brickConfig.height, 5, b.color);
+                        // Subtle top highlight bevel
+                        ctx.fillStyle = 'rgba(255, 255, 255, 0.2)';
+                        ctx.fillRect(b.x + 3, b.y + 2, brickConfig.width - 6, 4);
+                    }
+                }
+            }
+
+            // Draw Paddle
+            drawRoundedRect(paddle.x, paddle.y, paddle.width, paddle.height, 8, paddle.color);
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.35)';
+            ctx.fillRect(paddle.x + 6, paddle.y + 3, paddle.width - 12, 3);
+
+            // Draw Ball with subtle glow
+            ctx.save();
+            ctx.beginPath();
+            ctx.arc(ball.x, ball.y, ball.radius, 0, Math.PI * 2);
+            ctx.fillStyle = ball.color;
+            ctx.shadowColor = '#38bdf8';
+            ctx.shadowBlur = 12;
+            ctx.fill();
+            ctx.closePath();
+            ctx.restore();
+        }
+
+        // ==========================================
+        // 8. MAIN ANIMATION LOOP
+        // ==========================================
+        function gameLoop() {
+            update();
+            draw();
+            animationId = requestAnimationFrame(gameLoop);
+        }
+
+        window.onload = function () {
+            createBricks();
+            resetBallAndPaddle();
+            resizeCanvas();
+            gameLoop();
+        };
+    </script>
+</body>
+</html>
