@@ -1,0 +1,120 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="180" viewBox="0 0 640 180" role="img" aria-labelledby="title description">
+  <title id="title">Skateboard paddle</title>
+  <desc id="description">A detailed blue skateboard deck with textured grip tape, polished trucks, and black polyurethane wheels.</desc>
+  <defs>
+    <linearGradient id="deckSide" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#f0c98e"/>
+      <stop offset=".35" stop-color="#a96c3e"/>
+      <stop offset=".7" stop-color="#603c2b"/>
+      <stop offset="1" stop-color="#261c1a"/>
+    </linearGradient>
+    <linearGradient id="deckTop" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#155e75"/>
+      <stop offset=".22" stop-color="#0e7490"/>
+      <stop offset=".56" stop-color="#164e63"/>
+      <stop offset="1" stop-color="#082f49"/>
+    </linearGradient>
+    <linearGradient id="deckEdge" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fde7b3"/>
+      <stop offset=".25" stop-color="#c88a50"/>
+      <stop offset=".5" stop-color="#6b422d"/>
+      <stop offset=".78" stop-color="#d59a61"/>
+      <stop offset="1" stop-color="#3b2923"/>
+    </linearGradient>
+    <linearGradient id="truckMetal" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#f8fafc"/>
+      <stop offset=".18" stop-color="#64748b"/>
+      <stop offset=".38" stop-color="#e2e8f0"/>
+      <stop offset=".62" stop-color="#475569"/>
+      <stop offset=".82" stop-color="#cbd5e1"/>
+      <stop offset="1" stop-color="#334155"/>
+    </linearGradient>
+    <radialGradient id="wheelRubber" cx=".34" cy=".28" r=".78">
+      <stop offset="0" stop-color="#64748b"/>
+      <stop offset=".18" stop-color="#303b49"/>
+      <stop offset=".57" stop-color="#121923"/>
+      <stop offset=".88" stop-color="#05080d"/>
+      <stop offset="1" stop-color="#64748b"/>
+    </radialGradient>
+    <radialGradient id="wheelHub" cx=".3" cy=".25" r=".85">
+      <stop offset="0" stop-color="#f8fafc"/>
+      <stop offset=".2" stop-color="#94a3b8"/>
+      <stop offset=".52" stop-color="#334155"/>
+      <stop offset=".72" stop-color="#cbd5e1"/>
+      <stop offset="1" stop-color="#475569"/>
+    </radialGradient>
+    <linearGradient id="graphic" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#fef3c7"/>
+      <stop offset=".45" stop-color="#f97316"/>
+      <stop offset="1" stop-color="#be123c"/>
+    </linearGradient>
+    <pattern id="grip" width="5" height="5" patternUnits="userSpaceOnUse">
+      <circle cx="1" cy="1" r=".65" fill="#e2e8f0" opacity=".32"/>
+      <circle cx="3.5" cy="3.5" r=".55" fill="#020617" opacity=".5"/>
+    </pattern>
+    <filter id="shadow" x="-.1" y="-.4" width="1.2" height="1.8">
+      <feGaussianBlur stdDeviation="5"/>
+    </filter>
+    <filter id="deckTexture" x="0" y="0" width="1" height="1">
+      <feTurbulence type="fractalNoise" baseFrequency=".72" numOctaves="2" seed="12"/>
+      <feColorMatrix values="0 0 0 0 .45  0 0 0 0 .52  0 0 0 0 .6  0 0 0 .16 0"/>
+    </filter>
+  </defs>
+
+  <ellipse cx="320" cy="155" rx="265" ry="12" fill="#020617" opacity=".72" filter="url(#shadow)"/>
+
+  <!-- Rear and front wheel sets -->
+  <g stroke="#020617" stroke-width="3">
+    <g>
+      <ellipse cx="158" cy="122" rx="29" ry="38" fill="url(#wheelRubber)"/>
+      <ellipse cx="158" cy="122" rx="19" ry="27" fill="none" stroke="#94a3b8" stroke-width="2" opacity=".42"/>
+      <ellipse cx="158" cy="122" rx="13" ry="18" fill="url(#wheelHub)"/>
+      <ellipse cx="158" cy="122" rx="5" ry="7" fill="#1e293b" stroke="#e2e8f0" stroke-width="2"/>
+      <path d="M137 101c5-7 12-10 20-11" fill="none" stroke="#f8fafc" stroke-width="3" stroke-linecap="round" opacity=".45"/>
+    </g>
+    <g>
+      <ellipse cx="482" cy="122" rx="29" ry="38" fill="url(#wheelRubber)"/>
+      <ellipse cx="482" cy="122" rx="19" ry="27" fill="none" stroke="#94a3b8" stroke-width="2" opacity=".42"/>
+      <ellipse cx="482" cy="122" rx="13" ry="18" fill="url(#wheelHub)"/>
+      <ellipse cx="482" cy="122" rx="5" ry="7" fill="#1e293b" stroke="#e2e8f0" stroke-width="2"/>
+      <path d="M461 101c5-7 12-10 20-11" fill="none" stroke="#f8fafc" stroke-width="3" stroke-linecap="round" opacity=".45"/>
+    </g>
+  </g>
+
+  <!-- Cast-metal trucks, axle ends and mounting hardware -->
+  <g stroke="#334155" stroke-linejoin="round">
+    <path d="M119 97h78l-8 12h-62z" fill="url(#truckMetal)" stroke-width="2"/>
+    <path d="M443 97h78l-8 12h-62z" fill="url(#truckMetal)" stroke-width="2"/>
+    <path d="M131 108l27 9 27-9m-27 9v9m-10-10 10 5 10-5" fill="none" stroke="url(#truckMetal)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M455 108l27 9 27-9m-27 9v9m-10-10 10 5 10-5" fill="none" stroke="url(#truckMetal)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M127 96h62m-62 4h62M451 96h62m-62 4h62" stroke="#f8fafc" stroke-width="1" opacity=".6"/>
+  </g>
+  <g fill="#f8fafc" stroke="#475569" stroke-width="1">
+    <circle cx="132" cy="101" r="2.2"/><circle cx="184" cy="101" r="2.2"/>
+    <circle cx="456" cy="101" r="2.2"/><circle cx="508" cy="101" r="2.2"/>
+  </g>
+
+  <!-- Laminated maple deck edge -->
+  <path d="M47 64Q34 61 39 48Q43 38 59 40L93 44Q320 27 547 44L581 40Q597 38 601 48Q606 61 593 64L579 83Q320 104 61 83Z"
+        fill="url(#deckSide)" stroke="#271a16" stroke-width="4" stroke-linejoin="round"/>
+  <path d="M50 64Q42 60 46 50Q49 44 61 46L96 49Q320 34 544 49L579 46Q591 44 594 50Q598 60 590 64L576 76Q320 96 64 76Z"
+        fill="url(#deckEdge)" stroke="#f6d5a5" stroke-width="2"/>
+  <path d="M59 66Q320 88 581 66" fill="none" stroke="#452b20" stroke-width="2" opacity=".75"/>
+
+  <!-- Dark grip surface with fine skate-grip texture -->
+  <path d="M62 43Q320 28 578 43L584 58Q320 82 56 58Z" fill="url(#deckTop)" stroke="#082f49" stroke-width="2"/>
+  <path d="M62 43Q320 28 578 43L584 58Q320 82 56 58Z" fill="url(#grip)" opacity=".8"/>
+  <path d="M62 43Q320 28 578 43L584 58Q320 82 56 58Z" filter="url(#deckTexture)" opacity=".34"/>
+
+  <!-- Graphic, pinstripes and deck highlights -->
+  <path d="M262 40Q320 35 378 40L367 64Q320 69 273 64Z" fill="#071c2a" opacity=".62"/>
+  <path d="M280 42l40-5 40 5-18 17-22 8-22-8z" fill="url(#graphic)" stroke="#fde68a" stroke-width="2"/>
+  <path d="M320 40l-11 13 11 11 11-11z" fill="#0f172a" opacity=".9"/>
+  <path d="M320 42v19m-20-10h40" stroke="#fef3c7" stroke-width="2" opacity=".8"/>
+  <path d="M83 47Q320 34 557 47" fill="none" stroke="#bae6fd" stroke-width="1.5" opacity=".5"/>
+  <path d="M84 57Q320 76 556 57" fill="none" stroke="#020617" stroke-width="2" opacity=".55"/>
+
+  <!-- Clear-coat glints -->
+  <path d="M68 45l16 1m480-1-16 1" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".7"/>
+  <path d="M62 62Q320 87 578 62" fill="none" stroke="#f8fafc" stroke-width="1" opacity=".35"/>
+</svg>

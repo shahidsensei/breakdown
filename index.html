@@ -281,6 +281,11 @@
         const canvas = document.getElementById('gameCanvas');
         const ctx = canvas.getContext('2d');
         const wrapper = document.getElementById('canvasWrapper');
+        const skateboardSprite = new Image();
+        skateboardSprite.src = 'assets/skateboard.svg';
+        skateboardSprite.addEventListener('error', () => {
+            console.error('Unable to load the skateboard paddle sprite.');
+        });
 
         // Logical resolution (all physics calculated in 800x600 space for consistency)
         const LOGICAL_WIDTH = 800;
@@ -633,59 +638,10 @@
         }
 
         function drawSkateboard(x, y, width) {
-            const wheelRadius = 4;
-            const wheelY = y + 19;
-            const wheelInset = width * 0.24;
+            if (!skateboardSprite.complete || skateboardSprite.naturalWidth === 0) return;
 
-            ctx.save();
-
-            // Wheels
-            [x + wheelInset, x + width - wheelInset].forEach((wheelX) => {
-                ctx.beginPath();
-                ctx.arc(wheelX, wheelY, wheelRadius, 0, Math.PI * 2);
-                ctx.fillStyle = '#0f172a';
-                ctx.fill();
-                ctx.strokeStyle = '#94a3b8';
-                ctx.lineWidth = 1.5;
-                ctx.stroke();
-            });
-
-            // Trucks
-            ctx.strokeStyle = '#cbd5e1';
-            ctx.lineWidth = 2;
-            [x + wheelInset, x + width - wheelInset].forEach((truckX) => {
-                ctx.beginPath();
-                ctx.moveTo(truckX, y + 9);
-                ctx.lineTo(truckX, y + 16);
-                ctx.stroke();
-            });
-
-            // Deck
-            ctx.beginPath();
-            ctx.roundRect(x, y + 2, width, 11, 5.5);
-            const deckGradient = ctx.createLinearGradient(x, y + 2, x, y + 13);
-            deckGradient.addColorStop(0, '#7dd3fc');
-            deckGradient.addColorStop(1, '#0284c7');
-            ctx.fillStyle = deckGradient;
-            ctx.shadowColor = '#38bdf8';
-            ctx.shadowBlur = 8;
-            ctx.fill();
-            ctx.shadowBlur = 0;
-            ctx.strokeStyle = '#e0f2fe';
-            ctx.lineWidth = 1;
-            ctx.stroke();
-
-            // Grip tape and a small deck graphic
-            ctx.beginPath();
-            ctx.roundRect(x + 7, y + 5, width - 14, 2, 1);
-            ctx.fillStyle = 'rgba(15, 23, 42, 0.55)';
-            ctx.fill();
-            ctx.beginPath();
-            ctx.arc(x + width / 2, y + 8, 2, 0, Math.PI * 2);
-            ctx.fillStyle = '#f8fafc';
-            ctx.fill();
-
-            ctx.restore();
+            const imageHeight = width * skateboardSprite.naturalHeight / skateboardSprite.naturalWidth;
+            ctx.drawImage(skateboardSprite, x, y - imageHeight * 0.19, width, imageHeight);
         }
 
         function draw() {
