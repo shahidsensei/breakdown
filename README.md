@@ -1,2 +1,2 @@
 # breakdown
-My own version of Classic Breakout Game
+My own version of Classic Breakdown Game
